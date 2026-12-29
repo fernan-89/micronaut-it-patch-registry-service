@@ -73,6 +73,12 @@ finding: PENDING -> APPLIED (terminal)
 001 hexagonal architecture · 005 UUID identity sovereignty and audit tracing · 013 BIAN conventions · 019 HTTP 409 for state conflicts ·
 030 the scanner reports, the registry keeps the findings · 031 the promise is judged when read · 032 staff only · 033 guarded writes and unique backstops · 034 the promises contract.
 
+## Shared code
+
+The RFC 7807 error answers (`GlobalExceptionHandler`), the Hash Token Registry client and the clock come from
+`micronaut-thinklab-service-kit` (its ADR-006). The HTTP status of a business error is the last three digits of its
+code, so a new exception needs no mapping here.
+
 ## License
 
 Licensed under the [PolyForm Strict License 1.0.0](LICENSE): you may read and use this software for noncommercial purposes only. Modifying it, creating derivative works, redistributing it and any commercial use are not permitted without a separate written license. This software is not open source.
