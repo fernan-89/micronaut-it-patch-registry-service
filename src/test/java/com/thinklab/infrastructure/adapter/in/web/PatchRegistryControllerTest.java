@@ -20,7 +20,7 @@ import com.thinklab.application.usecase.RetrievePatchPoliciesUseCase;
 import com.thinklab.application.usecase.RetrievePatchPolicyAuditLogUseCase;
 import com.thinklab.application.usecase.RetrievePatchPolicyUseCase;
 import com.thinklab.application.usecase.RetrievePromisesUseCase;
-import com.thinklab.application.dto.response.PromiseResponse;
+import com.thinklab.kit.promises.PromiseResponse;
 import com.thinklab.application.usecase.UpdatePatchPolicyUseCase;
 import com.thinklab.domain.model.PatchFinding.FindingStatus;
 import com.thinklab.domain.model.PatchFinding.WaiverReason;

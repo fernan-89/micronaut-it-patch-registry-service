@@ -1,9 +1,10 @@
 package com.thinklab.application.usecase;
 
-import com.thinklab.application.dto.response.PromiseResponse;
+import com.thinklab.kit.promises.PromiseSelection;
+import com.thinklab.kit.promises.PromiseResponse;
 import com.thinklab.domain.model.PatchFinding;
 import com.thinklab.domain.model.PatchPolicy;
-import com.thinklab.domain.model.Promise;
+import com.thinklab.kit.promises.Promise;
 import com.thinklab.domain.repository.PatchFindingRepository;
 import com.thinklab.domain.repository.PatchPolicyRepository;
 import jakarta.inject.Singleton;

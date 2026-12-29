@@ -5,7 +5,7 @@ import com.thinklab.application.dto.request.InitiatePatchPolicyRequest;
 import com.thinklab.application.dto.request.ReportPatchFindingRequest;
 import com.thinklab.application.dto.request.UpdatePatchPolicyRequest;
 import com.thinklab.application.dto.request.WaivePatchFindingRequest;
-import com.thinklab.application.dto.response.PromiseResponse;
+import com.thinklab.kit.promises.PromiseResponse;
 import com.thinklab.application.dto.response.AuditEntryResponse;
 import com.thinklab.application.dto.response.PatchFindingResponse;
 import com.thinklab.application.dto.response.PatchPolicyResponse;
