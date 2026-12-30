@@ -17,6 +17,7 @@ import com.thinklab.domain.model.Severity;
 import com.thinklab.domain.repository.PatchFindingRepository.Filter;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.PatchFindingDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.PatchFindingDocument.PatchFindingPersistenceMapper;
+import com.thinklab.kit.data.ServiceDatabase;
 import org.bson.BsonDocument;
 import org.bson.BsonObjectId;
 import org.bson.conversions.Bson;
@@ -65,7 +66,6 @@ class PatchFindingMongoAdapterTest {
         MongoDatabase database = mock(MongoDatabase.class);
         collection = mock(MongoCollection.class);
         when(client.getDatabase("pch_test")).thenReturn(database);
-        when(client.getDatabase("thinklab_it_patch_registry_db")).thenReturn(database);
         when(database.getCollection("patch_findings", PatchFindingDocument.class)).thenReturn(collection);
         when(collection.withCodecRegistry(any())).thenReturn(collection);
     }
@@ -147,12 +147,11 @@ class PatchFindingMongoAdapterTest {
         PatchFinding finding = finding();
         when(collection.insertOne(any(PatchFindingDocument.class))).thenReturn(Mono.just(InsertOneResult.acknowledged(new BsonObjectId(new ObjectId()))));
         finds(finding);
-        PatchFindingMongoRepositoryAdapter adapter = new PatchFindingMongoRepositoryAdapter(client, "mongodb://localhost:27017");
+        PatchFindingMongoRepositoryAdapter adapter = new PatchFindingMongoRepositoryAdapter(new ServiceDatabase(client, URI));
 
         StepVerifier.create(adapter.create(finding)).assertNext(stored -> assertTrue(stored.created())).verifyComplete();
         StepVerifier.create(adapter.findById(finding.getId(), tenant)).assertNext(found -> assertEquals(finding.getId(), found.getId())).verifyComplete();
         StepVerifier.create(adapter.findByNaturalKey(tenant, finding.getPolicyId(), "KB5030211")).expectNextCount(1).verifyComplete();
-        assertThrows(NullPointerException.class, () -> new PatchFindingMongoRepositoryAdapter(client, null));
     }
 
     @Test
@@ -161,7 +160,7 @@ class PatchFindingMongoAdapterTest {
         PatchFinding finding = finding();
         when(collection.insertOne(any(PatchFindingDocument.class))).thenReturn(Mono.error(writeError(11000))).thenReturn(Mono.error(writeError(1)));
         finds(finding);
-        PatchFindingMongoRepositoryAdapter adapter = new PatchFindingMongoRepositoryAdapter(client, URI);
+        PatchFindingMongoRepositoryAdapter adapter = new PatchFindingMongoRepositoryAdapter(new ServiceDatabase(client, URI));
 
         StepVerifier.create(adapter.create(finding)).assertNext(stored -> {
             assertFalse(stored.created());
@@ -175,7 +174,7 @@ class PatchFindingMongoAdapterTest {
     void list() {
         PatchFinding finding = finding();
         FindPublisher<PatchFindingDocument> publisher = finds(finding);
-        PatchFindingMongoRepositoryAdapter adapter = new PatchFindingMongoRepositoryAdapter(client, URI);
+        PatchFindingMongoRepositoryAdapter adapter = new PatchFindingMongoRepositoryAdapter(new ServiceDatabase(client, URI));
 
         StepVerifier.create(adapter.findAll(tenant, new Filter(null, null, null), 5)).expectNextCount(1).verifyComplete();
         StepVerifier.create(adapter.findAll(tenant, new Filter(finding.getPolicyId(), FindingStatus.WAIVED, Severity.CRITICAL), 7)).expectNextCount(1).verifyComplete();
@@ -194,7 +193,7 @@ class PatchFindingMongoAdapterTest {
     @DisplayName("the findings changed since a moment are the tenant's, of any status, updated at or after it")
     void changedSince() {
         finds(finding());
-        PatchFindingMongoRepositoryAdapter adapter = new PatchFindingMongoRepositoryAdapter(client, URI);
+        PatchFindingMongoRepositoryAdapter adapter = new PatchFindingMongoRepositoryAdapter(new ServiceDatabase(client, URI));
 
         StepVerifier.create(adapter.findChangedSince(tenant, Instant.parse("2026-10-01T00:00:00Z"))).expectNextCount(1).verifyComplete();
 
@@ -209,7 +208,7 @@ class PatchFindingMongoAdapterTest {
     void unresolved() {
         PatchFinding finding = finding();
         finds(finding);
-        PatchFindingMongoRepositoryAdapter adapter = new PatchFindingMongoRepositoryAdapter(client, URI);
+        PatchFindingMongoRepositoryAdapter adapter = new PatchFindingMongoRepositoryAdapter(new ServiceDatabase(client, URI));
 
         StepVerifier.create(adapter.findUnresolved(tenant, null)).expectNextCount(1).verifyComplete();
         StepVerifier.create(adapter.findUnresolved(tenant, finding.getPolicyId())).expectNextCount(1).verifyComplete();
@@ -230,7 +229,7 @@ class PatchFindingMongoAdapterTest {
         when(collection.updateOne(any(Bson.class), any(Bson.class)))
                 .thenReturn(Mono.just(UpdateResult.acknowledged(1, 1L, null)))
                 .thenReturn(Mono.just(UpdateResult.acknowledged(0, 0L, null)));
-        PatchFindingMongoRepositoryAdapter adapter = new PatchFindingMongoRepositoryAdapter(client, URI);
+        PatchFindingMongoRepositoryAdapter adapter = new PatchFindingMongoRepositoryAdapter(new ServiceDatabase(client, URI));
 
         StepVerifier.create(adapter.save(finding, FindingStatus.PENDING, finding.getAuditTrail().get(1))).verifyComplete();
         StepVerifier.create(adapter.save(finding, FindingStatus.PENDING, finding.getAuditTrail().get(1))).expectError(InvalidPatchFindingStatusException.class).verify();

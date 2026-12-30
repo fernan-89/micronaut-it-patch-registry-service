@@ -1,12 +1,8 @@
 package com.thinklab.infrastructure.adapter.out.persistence.repository;
 
-import com.mongodb.ConnectionString;
-import com.mongodb.MongoClientSettings;
-import com.mongodb.MongoWriteException;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Sorts;
 import com.mongodb.client.model.Updates;
-import com.mongodb.reactivestreams.client.MongoClient;
 import com.mongodb.reactivestreams.client.MongoCollection;
 import com.thinklab.domain.exception.InvalidPatchFindingStatusException;
 import com.thinklab.domain.model.PatchFinding;
@@ -16,11 +12,9 @@ import com.thinklab.domain.repository.PatchFindingRepository;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.PatchFindingDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.PatchFindingDocument.AuditEntryDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.PatchFindingDocument.PatchFindingPersistenceMapper;
-import io.micronaut.context.annotation.Property;
+import com.thinklab.kit.data.MongoFailures;
+import com.thinklab.kit.data.ServiceDatabase;
 import jakarta.inject.Singleton;
-import org.bson.codecs.configuration.CodecRegistries;
-import org.bson.codecs.configuration.CodecRegistry;
-import org.bson.codecs.pojo.PojoCodecProvider;
 import org.bson.conversions.Bson;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -28,7 +22,6 @@ import reactor.core.publisher.Mono;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -45,31 +38,21 @@ public class PatchFindingMongoRepositoryAdapter implements PatchFindingRepositor
     private static final String FIELD_POLICY = "policyId";
     private static final String FIELD_STATUS = "status";
 
-    private static final CodecRegistry POJO_CODEC_REGISTRY = CodecRegistries.fromRegistries(
-            MongoClientSettings.getDefaultCodecRegistry(),
-            CodecRegistries.fromProviders(PojoCodecProvider.builder().automatic(true).build())
-    );
+    private final ServiceDatabase database;
 
-    private final MongoClient mongoClient;
-    private final String database;
-
-    public PatchFindingMongoRepositoryAdapter(MongoClient mongoClient, @Property(name = "mongodb.uri") String mongoUri) {
-        this.mongoClient = mongoClient;
-        String configured = new ConnectionString(Objects.requireNonNull(mongoUri, "mongodb.uri cannot be null.")).getDatabase();
-        this.database = configured != null ? configured : PatchPolicyMongoRepositoryAdapter.DEFAULT_DATABASE;
+    public PatchFindingMongoRepositoryAdapter(ServiceDatabase database) {
+        this.database = database;
     }
 
     private MongoCollection<PatchFindingDocument> getCollection() {
-        return mongoClient.getDatabase(database).getCollection(COLLECTION_NAME, PatchFindingDocument.class).withCodecRegistry(POJO_CODEC_REGISTRY);
+        return database.collection(COLLECTION_NAME, PatchFindingDocument.class);
     }
 
     @Override
     public Mono<Stored> create(PatchFinding finding) {
         return Mono.from(getCollection().insertOne(PatchFindingPersistenceMapper.toDocument(finding)))
                 .map(result -> new Stored(finding, true))
-                .onErrorResume(MongoWriteException.class, error -> error.getError().getCode() == PatchPolicyMongoRepositoryAdapter.DUPLICATE_KEY
-                        ? findByNaturalKey(finding.getOrganisationId(), finding.getPolicyId(), finding.getPatchRef()).map(existing -> new Stored(existing, false))
-                        : Mono.error(error));
+                .onErrorResume(MongoFailures::isDuplicateKey, error -> findByNaturalKey(finding.getOrganisationId(), finding.getPolicyId(), finding.getPatchRef()).map(existing -> new Stored(existing, false)));
     }
 
     @Override

@@ -1,12 +1,8 @@
 package com.thinklab.infrastructure.adapter.out.persistence.repository;
 
-import com.mongodb.ConnectionString;
-import com.mongodb.MongoClientSettings;
-import com.mongodb.MongoWriteException;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Sorts;
 import com.mongodb.client.model.Updates;
-import com.mongodb.reactivestreams.client.MongoClient;
 import com.mongodb.reactivestreams.client.MongoCollection;
 import com.thinklab.domain.exception.DuplicatePatchPolicyException;
 import com.thinklab.domain.exception.InvalidPatchPolicyStatusException;
@@ -17,11 +13,9 @@ import com.thinklab.domain.repository.PatchPolicyRepository;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.PatchPolicyDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.PatchPolicyDocument.AuditEntryDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.PatchPolicyDocument.PatchPolicyPersistenceMapper;
-import io.micronaut.context.annotation.Property;
+import com.thinklab.kit.data.MongoFailures;
+import com.thinklab.kit.data.ServiceDatabase;
 import jakarta.inject.Singleton;
-import org.bson.codecs.configuration.CodecRegistries;
-import org.bson.codecs.configuration.CodecRegistry;
-import org.bson.codecs.pojo.PojoCodecProvider;
 import org.bson.conversions.Bson;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,7 +23,6 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.Instant;
-import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -40,29 +33,19 @@ import java.util.UUID;
 public class PatchPolicyMongoRepositoryAdapter implements PatchPolicyRepository {
 
     private static final Logger log = LoggerFactory.getLogger(PatchPolicyMongoRepositoryAdapter.class);
-    static final String DEFAULT_DATABASE = "thinklab_it_patch_registry_db";
     static final String COLLECTION_NAME = "patch_policies";
-    static final int DUPLICATE_KEY = 11000;
     private static final String FIELD_ID = "_id";
     private static final String FIELD_ORGANISATION = "organisationId";
     private static final String FIELD_STATUS = "status";
 
-    private static final CodecRegistry POJO_CODEC_REGISTRY = CodecRegistries.fromRegistries(
-            MongoClientSettings.getDefaultCodecRegistry(),
-            CodecRegistries.fromProviders(PojoCodecProvider.builder().automatic(true).build())
-    );
+    private final ServiceDatabase database;
 
-    private final MongoClient mongoClient;
-    private final String database;
-
-    public PatchPolicyMongoRepositoryAdapter(MongoClient mongoClient, @Property(name = "mongodb.uri") String mongoUri) {
-        this.mongoClient = mongoClient;
-        String configured = new ConnectionString(Objects.requireNonNull(mongoUri, "mongodb.uri cannot be null.")).getDatabase();
-        this.database = configured != null ? configured : DEFAULT_DATABASE;
+    public PatchPolicyMongoRepositoryAdapter(ServiceDatabase database) {
+        this.database = database;
     }
 
     private MongoCollection<PatchPolicyDocument> getCollection() {
-        return mongoClient.getDatabase(database).getCollection(COLLECTION_NAME, PatchPolicyDocument.class).withCodecRegistry(POJO_CODEC_REGISTRY);
+        return database.collection(COLLECTION_NAME, PatchPolicyDocument.class);
     }
 
     @Override
@@ -71,7 +54,7 @@ public class PatchPolicyMongoRepositoryAdapter implements PatchPolicyRepository 
 
         return Mono.from(getCollection().insertOne(PatchPolicyPersistenceMapper.toDocument(policy)))
                 .map(result -> policy)
-                .onErrorMap(MongoWriteException.class, error -> duplicate(error, policy));
+                .onErrorMap(MongoFailures::isDuplicateKey, error -> duplicate(policy));
     }
 
     @Override
@@ -103,11 +86,10 @@ public class PatchPolicyMongoRepositoryAdapter implements PatchPolicyRepository 
                 .flatMap(result -> result.getMatchedCount() == 0
                         ? Mono.error(new InvalidPatchPolicyStatusException("PatchPolicy was changed by someone else while this change was being recorded; read it again and retry."))
                         : Mono.<Void>empty())
-                .onErrorMap(MongoWriteException.class, error -> duplicate(error, policy));
+                .onErrorMap(MongoFailures::isDuplicateKey, error -> duplicate(policy));
     }
 
-    private static Throwable duplicate(MongoWriteException error, PatchPolicy policy) {
-        return error.getError().getCode() == DUPLICATE_KEY
-                ? new DuplicatePatchPolicyException("A patch policy named '" + policy.getName() + "' already exists in this organisation.") : error;
+    private static DuplicatePatchPolicyException duplicate(PatchPolicy policy) {
+        return new DuplicatePatchPolicyException("A patch policy named '" + policy.getName() + "' already exists in this organisation.");
     }
 }
