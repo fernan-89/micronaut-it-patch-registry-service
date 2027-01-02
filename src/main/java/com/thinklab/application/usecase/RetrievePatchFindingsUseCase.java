@@ -19,7 +19,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/** Use Case for listing the tenant's findings, newest announcement first, filterable by policy, status and severity, at most {@value #MAX_LIMIT} (BIAN Behavior Qualifier: {@code finding/retrieve}, collection). */
+/** Use Case for listing the tenant's findings, newest announcement first, filterable by policy, status, severity and patch reference, at most {@value #MAX_LIMIT} (BIAN Behavior Qualifier: {@code finding/retrieve}, collection). */
 @Singleton
 public class RetrievePatchFindingsUseCase {
 

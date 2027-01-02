@@ -38,6 +38,6 @@ public interface PatchFindingRepository {
     record Stored(PatchFinding finding, boolean created) {
     }
 
-    record Filter(UUID policyId, FindingStatus status, Severity severity) {
+    record Filter(UUID policyId, FindingStatus status, Severity severity, String patchRef) {
     }
 }

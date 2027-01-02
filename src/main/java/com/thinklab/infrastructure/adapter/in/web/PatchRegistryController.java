@@ -185,8 +185,8 @@ public class PatchRegistryController {
     @Get("/finding/retrieve")
     public Mono<List<PatchFindingResponse>> retrieveFindings(@Header(TENANT_HEADER) @NotBlank String tenantId, @Header(ROLE_HEADER) @Nullable String role,
                                                              @QueryValue @Nullable UUID policyId, @QueryValue @Nullable FindingStatus status, @QueryValue @Nullable Severity severity,
-                                                             @QueryValue @Nullable Integer limit) {
-        return Mono.defer(() -> retrieveFindings.execute(UUID.fromString(tenantId), new PatchFindingRepository.Filter(policyId, status, severity), limit, role).collectList());
+                                                             @QueryValue @Nullable String patchRef, @QueryValue @Nullable Integer limit) {
+        return Mono.defer(() -> retrieveFindings.execute(UUID.fromString(tenantId), new PatchFindingRepository.Filter(policyId, status, severity, patchRef), limit, role).collectList());
     }
 
     /** Behavior Qualifier: {@code finding/control/apply}. The tool reports the patch applied (when it was, or now). */

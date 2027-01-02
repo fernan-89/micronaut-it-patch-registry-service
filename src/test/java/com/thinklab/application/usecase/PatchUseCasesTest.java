@@ -348,7 +348,7 @@ class PatchUseCasesTest {
     void retrieveFindings() {
         PatchPolicy policy = policy();
         PatchFinding finding = finding(policy, Severity.HIGH, 1);
-        Filter filter = new Filter(null, null, null);
+        Filter filter = new Filter(null, null, null, null);
         when(policies.findAll(tenant)).thenReturn(Flux.just(policy));
         when(findings.findAll(eq(tenant), eq(filter), any(Integer.class))).thenReturn(Flux.just(finding));
         RetrievePatchFindingsUseCase useCase = new RetrievePatchFindingsUseCase(findings, policies, clock);

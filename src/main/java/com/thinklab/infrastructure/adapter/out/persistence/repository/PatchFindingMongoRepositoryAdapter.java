@@ -80,6 +80,9 @@ public class PatchFindingMongoRepositoryAdapter implements PatchFindingRepositor
         if (filter.severity() != null) {
             conditions.add(Filters.eq("severity", filter.severity().name()));
         }
+        if (filter.patchRef() != null) {
+            conditions.add(Filters.eq("patchRef", filter.patchRef()));
+        }
         return Flux.from(getCollection().find(Filters.and(conditions)).sort(Sorts.descending("announcedAt")).limit(limit)).map(PatchFindingPersistenceMapper::toDomain);
     }
 
