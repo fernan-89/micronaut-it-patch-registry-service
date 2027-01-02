@@ -121,7 +121,7 @@ class PatchPersistenceIT implements TestPropertyProvider {
 
         assertEquals(1, results.stream().filter(PatchFindingRepository.Stored::created).count());
         assertEquals(1, results.stream().map(stored -> stored.finding().getId()).distinct().count());
-        assertEquals(1, findings.findAll(organisation, new Filter(policy, null, null), 50).count().block());
+        assertEquals(1, findings.findAll(organisation, new Filter(policy, null, null, null), 50).count().block());
         assertNotNull(findings.findByNaturalKey(organisation, policy, "KB5030211").block());
         assertNull(findings.findByNaturalKey(organisation, policy, "KB1").block());
         assertTrue(findings.create(newFinding(organisation, policy, "KB1", Severity.LOW, announced)).block().created());
@@ -137,10 +137,11 @@ class PatchPersistenceIT implements TestPropertyProvider {
         PatchFinding middle = findings.create(newFinding(organisation, policy, "KB2", Severity.HIGH, base.plus(Duration.ofDays(5)))).block().finding();
         PatchFinding recent = findings.create(newFinding(organisation, policy, "KB3", Severity.CRITICAL, base.plus(Duration.ofDays(10)))).block().finding();
 
-        assertEquals(List.of(recent.getId(), middle.getId(), old.getId()), findings.findAll(organisation, new Filter(null, null, null), 50).map(PatchFinding::getId).collectList().block());
-        assertEquals(List.of(middle.getId()), findings.findAll(organisation, new Filter(policy, FindingStatus.PENDING, Severity.HIGH), 50).map(PatchFinding::getId).collectList().block());
-        assertEquals(2, findings.findAll(organisation, new Filter(null, null, null), 2).count().block());
-        assertEquals(0, findings.findAll(UUID.randomUUID(), new Filter(null, null, null), 50).count().block());
+        assertEquals(List.of(recent.getId(), middle.getId(), old.getId()), findings.findAll(organisation, new Filter(null, null, null, null), 50).map(PatchFinding::getId).collectList().block());
+        assertEquals(List.of(middle.getId()), findings.findAll(organisation, new Filter(policy, FindingStatus.PENDING, Severity.HIGH, null), 50).map(PatchFinding::getId).collectList().block());
+        assertEquals(List.of(old.getId()), findings.findAll(organisation, new Filter(policy, null, null, "KB1"), 50).map(PatchFinding::getId).collectList().block());
+        assertEquals(2, findings.findAll(organisation, new Filter(null, null, null, null), 2).count().block());
+        assertEquals(0, findings.findAll(UUID.randomUUID(), new Filter(null, null, null, null), 50).count().block());
         assertEquals(Severity.CRITICAL, findings.findById(recent.getId(), organisation).block().getSeverity());
         assertNull(findings.findById(recent.getId(), UUID.randomUUID()).block());
     }

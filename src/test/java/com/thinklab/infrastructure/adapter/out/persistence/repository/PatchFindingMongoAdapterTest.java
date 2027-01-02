@@ -176,15 +176,15 @@ class PatchFindingMongoAdapterTest {
         FindPublisher<PatchFindingDocument> publisher = finds(finding);
         PatchFindingMongoRepositoryAdapter adapter = new PatchFindingMongoRepositoryAdapter(new ServiceDatabase(client, URI));
 
-        StepVerifier.create(adapter.findAll(tenant, new Filter(null, null, null), 5)).expectNextCount(1).verifyComplete();
-        StepVerifier.create(adapter.findAll(tenant, new Filter(finding.getPolicyId(), FindingStatus.WAIVED, Severity.CRITICAL), 7)).expectNextCount(1).verifyComplete();
+        StepVerifier.create(adapter.findAll(tenant, new Filter(null, null, null, null), 5)).expectNextCount(1).verifyComplete();
+        StepVerifier.create(adapter.findAll(tenant, new Filter(finding.getPolicyId(), FindingStatus.WAIVED, Severity.CRITICAL, "KB77"), 7)).expectNextCount(1).verifyComplete();
 
         ArgumentCaptor<Bson> filter = ArgumentCaptor.forClass(Bson.class);
         verify(collection, times(2)).find(filter.capture());
         String bare = filter.getAllValues().get(0).toString();
         String full = filter.getAllValues().get(1).toString();
         assertTrue(bare.contains("organisationId") && !bare.contains("policyId") && !bare.contains("severity"));
-        assertTrue(full.contains("policyId") && full.contains("WAIVED") && full.contains("CRITICAL"));
+        assertTrue(full.contains("policyId") && full.contains("WAIVED") && full.contains("CRITICAL") && full.contains("KB77"));
         verify(publisher).limit(5);
         verify(publisher).limit(7);
     }

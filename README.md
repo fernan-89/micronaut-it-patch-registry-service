@@ -41,7 +41,7 @@ and, with platform security on, comes from the verified token.
 | audit-log/retrieve | `GET /it-patch-registry/v1/{id}/audit-log/retrieve` |
 | finding/initiate | `POST /it-patch-registry/v1/finding/initiate` `{"policyId":"<uuid>","patchRef":"KB5030211","severity":"HIGH","announcedAt":"<instant>"}` |
 | finding/retrieve | `GET /it-patch-registry/v1/finding/{id}/retrieve` (with `dueAt` and `overdue`) |
-| finding/retrieve (collection) | `GET /it-patch-registry/v1/finding/retrieve?policyId=&status=&severity=&limit=` (newest announcement first, 50 unless asked, at most 200) |
+| finding/retrieve (collection) | `GET /it-patch-registry/v1/finding/retrieve?policyId=&status=&severity=&patchRef=&limit=` (newest announcement first, 50 unless asked, at most 200) |
 | finding/control/apply | `PUT /it-patch-registry/v1/finding/{id}/control/apply` `{"appliedAt":"<instant, optional: now>"}` (PENDING or WAIVED -> APPLIED) |
 | finding/control/waive | `PUT /it-patch-registry/v1/finding/{id}/control/waive` `{"reason":"ACCEPTED_RISK","until":"<instant>"}` (PENDING -> WAIVED) |
 | finding/control/unwaive | `PUT /it-patch-registry/v1/finding/{id}/control/unwaive` (WAIVED -> PENDING) |

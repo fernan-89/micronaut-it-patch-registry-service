@@ -139,10 +139,10 @@ class PatchRegistryControllerTest {
     void findings() {
         UUID policyId = UUID.randomUUID();
         when(retrieveFinding.execute(id, tenant, ROLE)).thenReturn(Mono.just(findingResponse()));
-        when(retrieveFindings.execute(tenant, new Filter(policyId, FindingStatus.PENDING, Severity.HIGH), 10, ROLE)).thenReturn(Flux.just(findingResponse()));
+        when(retrieveFindings.execute(tenant, new Filter(policyId, FindingStatus.PENDING, Severity.HIGH, null), 10, ROLE)).thenReturn(Flux.just(findingResponse()));
 
         StepVerifier.create(controller().retrieveFinding(id, tenantHeader, ROLE)).assertNext(response -> assertEquals(HttpStatus.OK, response.getStatus())).verifyComplete();
-        StepVerifier.create(controller().retrieveFindings(tenantHeader, ROLE, policyId, FindingStatus.PENDING, Severity.HIGH, 10)).assertNext(list -> assertEquals(1, list.size())).verifyComplete();
+        StepVerifier.create(controller().retrieveFindings(tenantHeader, ROLE, policyId, FindingStatus.PENDING, Severity.HIGH, null, 10)).assertNext(list -> assertEquals(1, list.size())).verifyComplete();
     }
 
     @Test
